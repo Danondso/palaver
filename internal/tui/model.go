@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/Danondso/palaver/internal/chime"
 	"github.com/Danondso/palaver/internal/clipboard"
@@ -211,7 +211,7 @@ func (m Model) Init() tea.Cmd {
 // Update handles messages and transitions state.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		// During pasting, simulated keystrokes from xdotool/ydotool may
 		// feed back into the TUI. Only allow ctrl+c to avoid unintended
 		// theme toggles, quits, etc.

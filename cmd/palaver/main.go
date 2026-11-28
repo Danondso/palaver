@@ -13,7 +13,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/gordonklaus/portaudio"
 
 	"github.com/Danondso/palaver/internal/chime"
@@ -252,7 +252,7 @@ func run() {
 	var transcriptGate atomic.Bool
 	model.TranscriptGate = &transcriptGate
 	model.TranscriptOutput = *output
-	p := tea.NewProgram(model, tea.WithAltScreen())
+	p := tea.NewProgram(model)
 
 	// When debug is enabled, redirect logger output into the TUI debug panel
 	if *debug {

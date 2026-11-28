@@ -5,7 +5,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 // Styles — initialized with synthwave defaults, overridden by applyTheme().
@@ -41,15 +42,21 @@ func init() {
 
 // panelWidth is the total outer width of the main panel.
 // borderStyle has: border (1+1) = 2, padding (2+2) = 4, total chrome = 6.
-// Width() in lipgloss sets width including padding but excluding border.
-// So we pass panelWidth - 2 (border) to Width(), and the actual text area
-// is panelWidth - 6 (border + padding).
+// In lipgloss v2, Width() is the full block width including padding and
+// border, so we pass panelWidth directly and the actual text area is
+// panelWidth - 6 (border + padding).
 const panelWidth = 80
-const panelWidthForStyle = panelWidth - 2 // passed to borderStyle.Width()
-const panelContentWidth = panelWidth - 6  // actual usable text area
+const panelContentWidth = panelWidth - 6 // actual usable text area
 
-// View renders the TUI.
-func (m Model) View() string {
+// View renders the TUI in the alternate screen buffer.
+func (m Model) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+	return v
+}
+
+// render builds the panel content.
+func (m Model) render() string {
 	var b strings.Builder
 
 	// Title — centered with color bars extending to panel edges
@@ -117,7 +124,7 @@ func (m Model) View() string {
 		b.WriteString(m.renderDebugPanel())
 	}
 
-	return borderStyle.Width(panelWidthForStyle).Render(b.String())
+	return borderStyle.Width(panelWidth).Render(b.String())
 }
 
 const debugPanelMaxLines = 5
