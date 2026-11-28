@@ -1,9 +1,10 @@
 package tui
 
 import (
+	"image/color"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 
 	"github.com/Danondso/palaver/internal/config"
 )
@@ -11,16 +12,16 @@ import (
 // Theme defines the color palette for the TUI.
 type Theme struct {
 	Name       string
-	Primary    lipgloss.Color // title, recording badge, visualizer bar
-	Secondary  lipgloss.Color // labels, hotkey text, border
-	Accent     lipgloss.Color // transcript text
-	Error      lipgloss.Color // error badge, status bad
-	Success    lipgloss.Color // idle badge, status ok
-	Warning    lipgloss.Color // transcribing badge, debug category
-	Background lipgloss.Color // panel background
-	Text       lipgloss.Color // body text
-	Dimmed     lipgloss.Color // quit text, debug text, visualizer label
-	Separator  lipgloss.Color // debug separator
+	Primary    color.Color // title, recording badge, visualizer bar
+	Secondary  color.Color // labels, hotkey text, border
+	Accent     color.Color // transcript text
+	Error      color.Color // error badge, status bad
+	Success    color.Color // idle badge, status ok
+	Warning    color.Color // transcribing badge, debug category
+	Background color.Color // panel background
+	Text       color.Color // body text
+	Dimmed     color.Color // quit text, debug text, visualizer label
+	Separator  color.Color // debug separator
 }
 
 var themes = map[string]Theme{

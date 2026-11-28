@@ -11,7 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/Danondso/palaver/internal/config"
 	"github.com/Danondso/palaver/internal/postprocess"
@@ -218,7 +219,7 @@ func TestErrorTimeoutTransition(t *testing.T) {
 
 func TestViewContainsTitle(t *testing.T) {
 	m := newTestModel()
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "PALAVER") {
 		t.Error("expected view to contain 'PALAVER'")
 	}
@@ -226,7 +227,7 @@ func TestViewContainsTitle(t *testing.T) {
 
 func TestViewShowsIdleBadge(t *testing.T) {
 	m := newTestModel()
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "Idle") {
 		t.Error("expected view to contain 'Idle'")
 	}
@@ -265,7 +266,7 @@ func TestViewShowsDebugPanel(t *testing.T) {
 	entry := DebugEntry{Time: "11:00:00", Category: "hotkey", Message: "test message"}
 	updated, _ := m.Update(DebugLogMsg{Entry: entry})
 	model := updated.(Model)
-	view := model.View()
+	view := model.View().Content
 	if !contains(view, "Debug") {
 		t.Error("expected view to contain 'Debug' panel title")
 	}
@@ -276,7 +277,7 @@ func TestViewShowsDebugPanel(t *testing.T) {
 
 func TestViewHidesDebugPanelWhenEmpty(t *testing.T) {
 	m := newTestModel()
-	view := m.View()
+	view := m.View().Content
 	if contains(view, "Debug") {
 		t.Error("expected view to NOT contain 'Debug' panel when no debug lines")
 	}
@@ -298,7 +299,7 @@ func TestParseLineStructured(t *testing.T) {
 func TestViewShowsTranscript(t *testing.T) {
 	m := newTestModel()
 	m.LastTranscript = "hello world"
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "hello world") {
 		t.Error("expected view to contain transcript")
 	}
@@ -361,8 +362,8 @@ func TestCustomThemeRegistrationAndCycle(t *testing.T) {
 	if loaded.Name != "testcustom" {
 		t.Errorf("expected loaded theme name testcustom, got %s", loaded.Name)
 	}
-	if string(loaded.Primary) != "#008585" {
-		t.Errorf("expected primary #008585, got %s", string(loaded.Primary))
+	if loaded.Primary != lipgloss.Color("#008585") {
+		t.Errorf("expected primary #008585, got %v", loaded.Primary)
 	}
 
 	// The custom theme should appear in the cycle.
@@ -403,7 +404,7 @@ func TestCustomThemeSkipsBuiltinCollision(t *testing.T) {
 	RegisterCustomThemes(custom)
 
 	// Built-in synthwave should not be overridden.
-	if string(themes["synthwave"].Primary) != "#FF6AC1" {
+	if themes["synthwave"].Primary != lipgloss.Color("#FF6AC1") {
 		t.Error("expected built-in synthwave to be unchanged")
 	}
 	// Theme order should not have grown.
@@ -463,7 +464,7 @@ func TestVisualizerAppearsWhenRecording(t *testing.T) {
 	m := newTestModel()
 	m.State = StateRecording
 	m.AudioLevel = 0.5
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "█") {
 		t.Error("expected view to contain visualizer bar when recording")
 	}
@@ -475,7 +476,7 @@ func TestVisualizerAppearsWhenRecording(t *testing.T) {
 func TestVisualizerHiddenWhenIdle(t *testing.T) {
 	m := newTestModel()
 	m.State = StateIdle
-	view := m.View()
+	view := m.View().Content
 	if contains(view, "░░░░░░░░░░░░░░░░░░░░") {
 		t.Error("expected view to NOT contain full visualizer bar when idle")
 	}
@@ -483,7 +484,7 @@ func TestVisualizerHiddenWhenIdle(t *testing.T) {
 
 func TestStatusBarAppearsInView(t *testing.T) {
 	m := newTestModel()
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "Mic:") {
 		t.Error("expected view to contain 'Mic:' status indicator")
 	}
@@ -671,7 +672,7 @@ func TestModelCycleKeyMIgnoredWhenNoModels(t *testing.T) {
 func TestViewShowsRewritingBadge(t *testing.T) {
 	m := newTestModel()
 	m.State = StatePostProcessing
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "Rewriting") {
 		t.Error("expected view to contain 'Rewriting' badge")
 	}
@@ -680,7 +681,7 @@ func TestViewShowsRewritingBadge(t *testing.T) {
 func TestViewShowsToneInFooter(t *testing.T) {
 	m := newTestModel()
 	m.toneName = "polite"
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "p: tone (polite)") {
 		t.Error("expected footer to contain 'p: tone (polite)'")
 	}
@@ -691,7 +692,7 @@ func TestViewShowsModelInFooterWhenActive(t *testing.T) {
 	m.toneName = "formal"
 	m.ppModelName = "llama3.2"
 	m.Config.PostProcessing.Enabled = true
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "m: model") || !contains(view, "llama3.2") {
 		t.Error("expected footer to contain model info when tone is active")
 	}
@@ -701,7 +702,7 @@ func TestViewHidesModelInFooterWhenOff(t *testing.T) {
 	m := newTestModel()
 	m.toneName = "off"
 	m.ppModelName = "llama3.2"
-	view := m.View()
+	view := m.View().Content
 	if contains(view, "m: model") {
 		t.Error("expected footer to NOT contain 'm: model' when tone is off")
 	}
@@ -763,8 +764,9 @@ func TestPPModelsListKeepsConfiguredWhenFound(t *testing.T) {
 }
 
 // testKeyMsg creates a tea.KeyMsg for single-rune keys like "p", "m", "t".
-func testKeyMsg(key string) tea.KeyMsg {
-	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)}
+func testKeyMsg(key string) tea.KeyPressMsg {
+	r := []rune(key)
+	return tea.KeyPressMsg{Code: r[0], Text: key}
 }
 
 func TestTranscriptKeyCEntersMode(t *testing.T) {
@@ -957,7 +959,7 @@ func TestViewShowsTranscriptBadgeAndFooter(t *testing.T) {
 	m := newTestModel()
 	m.State = StateTranscript
 	m.TranscriptPath = "palaver-transcript-test.txt"
-	view := m.View()
+	view := m.View().Content
 	if !contains(view, "Transcript") {
 		t.Error("expected view to contain Transcript badge")
 	}
