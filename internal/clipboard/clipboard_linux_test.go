@@ -5,21 +5,20 @@ package clipboard
 import (
 	"context"
 	"encoding/binary"
-	"errors"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
 
-// TestYdotoolTypeCmdTypesTextVerbatim runs the real ydotool against a fake
-// ydotoold socket and checks the key presses it sends. ydotool 1.x used to type
-// a stray "0" before every transcript (from the dropped --delay flag) and turned
-// a literal "\n" into Enter.
-func TestYdotoolTypeCmdTypesTextVerbatim(t *testing.T) {
+// runYdotool types text with the real ydotool against a fake ydotoold socket
+// and returns the codes of the keys it pressed and how long typing took.
+func runYdotool(t *testing.T, text string, keyDelayMs int) ([]uint16, time.Duration) {
+	t.Helper()
 	if _, err := exec.LookPath("ydotool"); err != nil {
 		t.Skip("ydotool not installed")
 	}
@@ -37,45 +36,83 @@ func TestYdotoolTypeCmdTypesTextVerbatim(t *testing.T) {
 	}
 	defer func() { _ = conn.Close() }()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	// Read while ydotool runs: it blocks once the socket buffer is full.
+	// Each datagram is a struct input_event: timeval (16 bytes), type, code, value.
+	pressedCh := make(chan []uint16)
+	go func() {
+		const evKey = 1
+		var pressed []uint16
+		buf := make([]byte, 64)
+		for {
+			n, err := conn.Read(buf)
+			if err != nil {
+				pressedCh <- pressed
+				return
+			}
+			if n != 24 {
+				continue
+			}
+			typ := binary.LittleEndian.Uint16(buf[16:])
+			code := binary.LittleEndian.Uint16(buf[18:])
+			value := binary.LittleEndian.Uint32(buf[20:]) // 1 = key down
+			if typ == evKey && value == 1 {
+				pressed = append(pressed, code)
+			}
+		}
+	}()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	cmd := ydotoolTypeCmd(ctx, `hi\n0`)
+	cmd := ydotoolTypeCmd(ctx, text, keyDelayMs, ydotoolHasKeyHold())
 	cmd.Env = append(os.Environ(), "YDOTOOL_SOCKET="+sock)
+	start := time.Now()
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("ydotool: %v: %s", err, out)
 	}
+	elapsed := time.Since(start)
 
-	// Each datagram is a struct input_event: timeval (16 bytes), type, code, value.
-	const evKey = 1
-	var pressed []uint16
-	buf := make([]byte, 64)
-	for {
-		if err := conn.SetReadDeadline(time.Now().Add(200 * time.Millisecond)); err != nil {
-			t.Fatal(err)
-		}
-		n, err := conn.Read(buf)
-		var ne net.Error
-		if errors.As(err, &ne) && ne.Timeout() {
-			break
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		if n != 24 {
-			continue
-		}
-		typ := binary.LittleEndian.Uint16(buf[16:])
-		code := binary.LittleEndian.Uint16(buf[18:])
-		value := binary.LittleEndian.Uint32(buf[20:]) // 1 = key down
-		if typ == evKey && value == 1 {
-			pressed = append(pressed, code)
-		}
+	// Let the last datagrams arrive, then stop the reader.
+	if err := conn.SetReadDeadline(time.Now().Add(200 * time.Millisecond)); err != nil {
+		t.Fatal(err)
 	}
+	return <-pressedCh, elapsed
+}
+
+// TestYdotoolTypeCmdTypesTextVerbatim checks the key presses ydotool sends.
+// ydotool 1.x used to type a stray "0" before every transcript (from the
+// dropped --delay flag) and turned a literal "\n" into Enter.
+func TestYdotoolTypeCmdTypesTextVerbatim(t *testing.T) {
+	pressed, _ := runYdotool(t, `hi\n0`, 2)
 
 	// KEY_H, KEY_I, KEY_BACKSLASH, KEY_N, KEY_0
 	want := []uint16{35, 23, 43, 49, 11}
 	if !slices.Equal(pressed, want) {
 		t.Errorf("key presses = %v, want %v", pressed, want)
+	}
+}
+
+// TestYdotoolTypeCmdHonorsKeyDelay checks that the key delay reaches ydotool.
+// At ydotool 1.x's defaults (20 ms between keys plus 20 ms held) 200
+// characters take 8 s; at 2 ms they take under a second.
+func TestYdotoolTypeCmdHonorsKeyDelay(t *testing.T) {
+	text := strings.Repeat("hi ", 67)[:200]
+	pressed, elapsed := runYdotool(t, text, 2)
+	if len(pressed) != len(text) {
+		t.Errorf("pressed %d keys, want %d", len(pressed), len(text))
+	}
+	if elapsed > 3*time.Second {
+		t.Errorf("typing %d characters took %v, want under 3s", len(text), elapsed)
+	}
+}
+
+func TestTypingTimeoutCoversTypingTime(t *testing.T) {
+	text := strings.Repeat("x", 2000)
+	// Typing takes len(text) * 2 * keyDelay (delay + hold) = 16 s here.
+	if got := typingTimeout(text, 4); got < 16*time.Second {
+		t.Errorf("typingTimeout = %v, shorter than the 16s typing takes", got)
+	}
+	if got := typingTimeout("", 0); got != 10*time.Second {
+		t.Errorf("typingTimeout(empty) = %v, want 10s", got)
 	}
 }
 

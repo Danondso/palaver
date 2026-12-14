@@ -225,6 +225,8 @@ Config is loaded from `~/.config/palaver/config.toml`. If the file doesn't exist
 #                       # "clipboard" = clipboard + paste shortcut (Cmd+V on macOS only)
 #                       # NOTE: "clipboard" mode does not work on Linux — use "type" instead
 # delay_ms = 50         # delay before paste (ms)
+# key_delay_ms = 2      # Linux "type" mode: ms between keys (ydotool also holds each key this long);
+#                       # raise it if an app drops or reorders characters
 
 [server]
 # auto_start = true     # auto-start managed server on launch

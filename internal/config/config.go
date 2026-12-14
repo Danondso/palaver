@@ -36,8 +36,9 @@ type TranscriptionConfig struct {
 
 // PasteConfig holds clipboard paste settings.
 type PasteConfig struct {
-	DelayMs int    `toml:"delay_ms"`
-	Mode    string `toml:"mode"` // "type" (direct typing) or "clipboard" (Ctrl+V)
+	DelayMs    int    `toml:"delay_ms"`
+	Mode       string `toml:"mode"`         // "type" (direct typing) or "clipboard" (Ctrl+V)
+	KeyDelayMs int    `toml:"key_delay_ms"` // Linux type mode: ms between (and holding) keys
 }
 
 // ServerConfig holds managed backend server settings.
@@ -113,8 +114,9 @@ func Default() *Config {
 			Command:    "",
 		},
 		Paste: PasteConfig{
-			DelayMs: 50,
-			Mode:    defaultPasteMode,
+			DelayMs:    50,
+			Mode:       defaultPasteMode,
+			KeyDelayMs: 2,
 		},
 		Server: ServerConfig{
 			AutoStart: true,

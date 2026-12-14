@@ -257,6 +257,29 @@ delay_ms = 100
 	if cfg.Paste.DelayMs != 100 {
 		t.Errorf("expected 100, got %d", cfg.Paste.DelayMs)
 	}
+	// A [paste] section written before key_delay_ms existed keeps the fast default.
+	if cfg.Paste.KeyDelayMs != 2 {
+		t.Errorf("expected default key delay 2, got %d", cfg.Paste.KeyDelayMs)
+	}
+}
+
+func TestLoadPasteKeyDelay(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	content := `
+[paste]
+key_delay_ms = 12
+`
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Paste.KeyDelayMs != 12 {
+		t.Errorf("expected key delay 12, got %d", cfg.Paste.KeyDelayMs)
+	}
 }
 
 func TestSaveRoundTrip(t *testing.T) {
