@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 	"time"
 
@@ -68,11 +69,21 @@ func typeWaylandDirect(text string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, "ydotool", "type", "--delay", "0", "--", text)
-	if err := cmd.Run(); err != nil {
+	if err := ydotoolTypeCmd(ctx, text).Run(); err != nil {
 		return fmt.Errorf("ydotool type: %w", err)
 	}
 	return nil
+}
+
+// ydotoolTypeCmd builds a ydotool command that types text verbatim. The text
+// goes through stdin, not argv: ydotool 1.x expands backslash escapes in
+// arguments (so a literal "\n" would press Enter) but not in files. The path
+// /dev/stdin rather than "-" also works with ydotool 0.1.x. Avoid --delay: 1.x
+// dropped it and then types its value ("0") before the text.
+func ydotoolTypeCmd(ctx context.Context, text string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "ydotool", "type", "--file", "/dev/stdin")
+	cmd.Stdin = strings.NewReader(text)
+	return cmd
 }
 
 func typeX11Direct(text string) error {
