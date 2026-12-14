@@ -7,17 +7,19 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/Danondso/palaver/internal/config"
 )
 
 // PasteText inserts text into the currently focused application.
 // mode "clipboard" (default on macOS) uses pbcopy + Cmd+V via osascript.
 // mode "type" uses osascript keystroke for direct typing.
-func PasteText(text string, delayMs int, mode string) error {
-	if delayMs > 0 {
-		time.Sleep(time.Duration(delayMs) * time.Millisecond)
+func PasteText(text string, cfg config.PasteConfig) error {
+	if cfg.DelayMs > 0 {
+		time.Sleep(time.Duration(cfg.DelayMs) * time.Millisecond)
 	}
 
-	if mode == "type" {
+	if cfg.Mode == "type" {
 		return typeAppleScript(text)
 	}
 

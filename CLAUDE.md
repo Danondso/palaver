@@ -76,7 +76,7 @@ Use `palaver setup` to download the managed server and model files (Parakeet + O
 - Default transcription model: `whisper-1`
 - Default max recording duration: 60 seconds
 - Default hotkey: `KEY_RIGHTCTRL` (Linux), `Cmd+Option` (macOS)
-- Default paste mode: `type` (Linux), `clipboard` (macOS)
+- Default paste mode: `type` (Linux), `clipboard` (macOS); Linux typing uses `paste.key_delay_ms` (default 2) between and holding keys
 - Theme system: 4 built-in themes selectable via config or `t` key at runtime
 - Post-processing: optional LLM rewriting of transcribed text; `p` key cycles tones, `m` key cycles models; defaults to Ollama at `http://localhost:11434/v1` with `llama3.2` model, disabled by default
 - Managed server: auto-start on launch; `r` key to restart; `palaver setup` to install
