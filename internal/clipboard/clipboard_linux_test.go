@@ -66,7 +66,7 @@ func TestYdotoolTypeCmdTypesTextVerbatim(t *testing.T) {
 		}
 		typ := binary.LittleEndian.Uint16(buf[16:])
 		code := binary.LittleEndian.Uint16(buf[18:])
-		value := int32(binary.LittleEndian.Uint32(buf[20:]))
+		value := binary.LittleEndian.Uint32(buf[20:]) // 1 = key down
 		if typ == evKey && value == 1 {
 			pressed = append(pressed, code)
 		}
