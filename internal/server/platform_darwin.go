@@ -109,7 +109,8 @@ func setupServer(binaryPath, modelsDir, onnxDir string, logger *log.Logger, prog
 	return nil
 }
 
-// systemOnnxRuntimeAvailable returns false on macOS (no ldconfig).
-func systemOnnxRuntimeAvailable() bool {
-	return false
+// onnxRuntimeInstalled is unused on macOS, where whisper-server needs no
+// ONNX Runtime (see needsOnnxRuntime).
+func onnxRuntimeInstalled(string) bool {
+	return true
 }
