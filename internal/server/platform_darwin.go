@@ -11,6 +11,15 @@ import (
 	"time"
 )
 
+// whisperModel is the whisper.cpp model palaver downloads and serves.
+// large-v3-turbo is far more accurate than base.en and still fast on Apple
+// Silicon; q5_0 keeps it at 574 MB.
+const whisperModel = "ggml-large-v3-turbo-q5_0.bin"
+
+// supersededWhisperModels are models earlier palaver versions downloaded.
+// Setup deletes them once whisperModel is in place.
+var supersededWhisperModels = []string{"ggml-base.en.bin"}
+
 func libExtension() string {
 	return ".dylib"
 }
@@ -40,7 +49,7 @@ func isServerInstalled(binaryPath, modelsDir string) bool {
 			return false
 		}
 	}
-	if _, err := os.Stat(filepath.Join(modelsDir, "ggml-base.en.bin")); err != nil {
+	if _, err := os.Stat(filepath.Join(modelsDir, whisperModel)); err != nil {
 		return false
 	}
 	return true
@@ -48,7 +57,7 @@ func isServerInstalled(binaryPath, modelsDir string) bool {
 
 func serverArgs(port int, modelsDir string) []string {
 	return []string{
-		"--model", filepath.Join(modelsDir, "ggml-base.en.bin"),
+		"--model", filepath.Join(modelsDir, whisperModel),
 		"--port", fmt.Sprintf("%d", port),
 		"--host", "127.0.0.1",
 		"--inference-path", "/v1/audio/transcriptions",
@@ -85,18 +94,18 @@ func setupServer(binaryPath, modelsDir, onnxDir string, logger *log.Logger, prog
 		return fmt.Errorf("whisper-server not found: install with 'brew install whisper-cpp'")
 	}
 
-	// Download ggml-base.en.bin model if missing
-	modelPath := filepath.Join(modelsDir, "ggml-base.en.bin")
+	modelPath := filepath.Join(modelsDir, whisperModel)
 	if _, err := os.Stat(modelPath); os.IsNotExist(err) {
-		logger.Printf("downloading whisper model: ggml-base.en.bin")
-		url := "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin"
-		checksum, err := downloadFile(url, modelPath, progress, "ggml-base.en.bin")
+		logger.Printf("downloading whisper model: %s", whisperModel)
+		url := "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/" + whisperModel
+		checksum, err := downloadFile(url, modelPath, progress, whisperModel)
 		if err != nil {
 			return fmt.Errorf("download whisper model: %w", err)
 		}
 		logger.Printf("model SHA256: %s", checksum)
 	}
 
+	removeSuperseded(modelsDir, supersededWhisperModels, logger)
 	return nil
 }
 

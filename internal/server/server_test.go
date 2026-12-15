@@ -69,7 +69,7 @@ func TestIsInstalledTrueWhenPresent(t *testing.T) {
 		if err := os.MkdirAll(srv.ModelsDir, 0o750); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(srv.ModelsDir, "ggml-base.en.bin"), []byte("fake"), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(srv.ModelsDir, "ggml-large-v3-turbo-q5_0.bin"), []byte("fake"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	} else {

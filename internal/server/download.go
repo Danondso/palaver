@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -82,4 +83,22 @@ func downloadFile(url, dest string, progress ProgressFunc, stage string) (string
 	}
 
 	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+// removeSuperseded deletes files in dir that an earlier palaver version
+// downloaded and the current one no longer uses. Names may be files or
+// directories. Failures are logged, not returned: a leftover file only
+// wastes disk space.
+func removeSuperseded(dir string, names []string, logger *log.Logger) {
+	for _, name := range names {
+		path := filepath.Join(dir, name)
+		if _, err := os.Lstat(path); err != nil {
+			continue
+		}
+		if err := os.RemoveAll(path); err != nil {
+			logger.Printf("remove superseded %s: %v", path, err)
+			continue
+		}
+		logger.Printf("removed superseded %s", path)
+	}
 }
