@@ -170,7 +170,8 @@ Or use the `install-from-source.sh` script, which installs build dependencies, c
 
 ```bash
 ./palaver           # normal mode
-./palaver --debug   # verbose logging to stderr (hotkey events, WAV size, transcription timing, paste status)
+./palaver --debug   # verbose logging (hotkey events, WAV size, transcription timing, paste status) in the TUI's debug panel
+./palaver -o notes.txt  # transcript mode output file (default: palaver-transcript-TIMESTAMP.txt in the current directory)
 ./palaver --version # print the installed version
 ./palaver --update  # replace the installed binary with the latest GitHub release
 ./palaver setup     # download managed Parakeet server, ONNX Runtime, and models
@@ -178,7 +179,9 @@ Or use the `install-from-source.sh` script, which installs build dependencies, c
 
 `palaver --update` downloads the latest release for your platform, verifies its SHA-256 digest, and replaces the installed binary. Config (`~/.config/palaver`) and model files (`~/.local/share/palaver`) are kept. After the binary is replaced, setup runs so missing server/model files can be downloaded. Restart any already-running palaver session to pick up the new version.
 
-The TUI displays the current state (idle/recording/transcribing/rewriting/pasting/error), the last transcription, and hotkey info. Press `q` or `Ctrl+C` to quit, `t` to cycle themes, `p` to cycle tone presets, `m` to cycle LLM models, `r` to restart the managed server.
+The TUI displays the current state (idle/recording/transcribing/rewriting/pasting/error), the last transcription, and hotkey info. Press `q` or `Ctrl+C` to quit, `t` to cycle themes, `p` to cycle tone presets, `m` to cycle LLM models, `r` to restart the managed server, and `c` to start or stop transcript mode.
+
+**Transcript mode** (`c`) transcribes continuously into a text file instead of pasting. The hotkey is disabled while it runs. Palaver cuts the audio into chunks at pauses in speech (0.6 s of quiet after talking), so each phrase appears in the file shortly after you stop, and lines break between phrases rather than mid-sentence. If nobody pauses, a chunk is cut after 8 s at most.
 
 ## Uninstall
 

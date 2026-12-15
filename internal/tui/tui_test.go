@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -921,7 +922,9 @@ func TestTranscriptGateSetAndCleared(t *testing.T) {
 	}
 }
 
-func TestTranscriptChunkTickQueuesWhenBusy(t *testing.T) {
+// TestTranscriptPauseFlushesChunk checks a level tick after a pause in speech
+// cuts a chunk, queueing it while a transcription is in flight.
+func TestTranscriptPauseFlushesChunk(t *testing.T) {
 	dir := t.TempDir()
 	m := newTestModel()
 	rec := &mockContinuousRecorder{takeWAV: []byte("wav")}
@@ -931,13 +934,22 @@ func TestTranscriptChunkTickQueuesWhenBusy(t *testing.T) {
 	m = updated.(Model)
 	m.transcriptBusy = true
 
-	updated, cmd := m.Update(transcriptChunkTickMsg{})
+	// Quiet tick with no speech yet: no cut.
+	updated, _ = m.Update(audioLevelTickMsg{})
+	m = updated.(Model)
+	if len(m.transcriptQueue) != 0 {
+		t.Fatalf("cut a chunk before any speech: %d queued", len(m.transcriptQueue))
+	}
+
+	// Speech ended longer than chunkPause ago, now quiet: cut.
+	m.transcriptChunker.lastSpeech = time.Now().Add(-chunkPause - time.Millisecond)
+	updated, cmd := m.Update(audioLevelTickMsg{})
 	m = updated.(Model)
 	if len(m.transcriptQueue) != 1 {
-		t.Fatalf("expected 1 queued chunk, got %d", len(m.transcriptQueue))
+		t.Fatalf("expected 1 queued chunk after a pause, got %d", len(m.transcriptQueue))
 	}
 	if cmd == nil {
-		t.Error("expected chunk tick to reschedule")
+		t.Error("expected the level tick to reschedule")
 	}
 }
 

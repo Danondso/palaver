@@ -142,7 +142,7 @@ func run() {
 		return
 	}
 
-	debug := flag.Bool("debug", false, "enable debug logging to stderr")
+	debug := flag.Bool("debug", false, "enable debug logging (shown in the TUI debug panel)")
 	output := flag.String("output", "", "transcript file path (default: palaver-transcript-TIMESTAMP.txt in cwd)")
 	flag.StringVar(output, "o", "", "transcript file path")
 	doUpdate := flag.Bool("update", false, "download and install the latest palaver release")
