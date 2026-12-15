@@ -74,7 +74,7 @@ Palaver needs a running transcription server that implements the OpenAI-compatib
 
 Palaver can automatically download and manage a local transcription server:
 
-- **macOS:** Uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`whisper-server` from Homebrew) with the `ggml-base.en.bin` model (~150MB).
+- **macOS:** Uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`whisper-server` from Homebrew) with the `ggml-large-v3-turbo-q5_0.bin` model (~574MB). Upgrading from palaver 1.x: `palaver --update` downloads the new model and removes the old `ggml-base.en.bin`; if you update another way, run `palaver setup`.
 - **Linux:** Uses [Parakeet ASR Server](https://github.com/achetronic/parakeet) — NVIDIA Parakeet TDT 0.6B via ONNX, CPU-only, 3.97% WER (~670MB model files + ONNX Runtime).
 
 ```bash
