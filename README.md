@@ -75,7 +75,7 @@ Palaver needs a running transcription server that implements the OpenAI-compatib
 Palaver can automatically download and manage a local transcription server:
 
 - **macOS:** Uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`whisper-server` from Homebrew) with the `ggml-large-v3-turbo-q5_0.bin` model (~574MB). Upgrading from palaver 1.x: `palaver --update` downloads the new model and removes the old `ggml-base.en.bin`; if you update another way, run `palaver setup`.
-- **Linux:** Uses [Parakeet ASR Server](https://github.com/achetronic/parakeet) — NVIDIA Parakeet TDT 0.6B via ONNX, CPU-only, 3.97% WER (~670MB model files + ONNX Runtime).
+- **Linux:** Uses [Parakeet ASR Server](https://github.com/achetronic/parakeet) (pinned to v0.12.0) — NVIDIA Parakeet TDT 0.6B v3 via ONNX Runtime 1.25.1, CPU-only, English plus 24 European languages with automatic language detection (~640MB of model files). Upgrading from palaver 1.x: `palaver --update` (or `palaver setup`) replaces the old server, models and ONNX Runtime, and deletes the old v2 model files.
 
 ```bash
 palaver setup    # downloads server (Linux only) and model files
@@ -86,18 +86,10 @@ The managed server stores files in `~/.local/share/palaver/` and auto-starts on 
 
 #### Option B: Manual Parakeet (Linux)
 
-If you prefer to manage the server yourself:
+If you prefer to manage the server yourself, follow the [Parakeet installation guide](https://github.com/achetronic/parakeet#installation) (release binary, ONNX Runtime 1.25+, and `make model-download-asr-int8`), or run the Docker image, which bundles ONNX Runtime and the models:
 
 ```bash
-curl -L -o parakeet https://github.com/achetronic/parakeet/releases/latest/download/parakeet-linux-amd64
-chmod +x parakeet
-make models    # downloads ~670MB model
-./parakeet     # starts on port 5092
-```
-
-Or with Docker:
-```bash
-docker run -d -p 5092:5092 -v $(pwd)/models:/models ghcr.io/achetronic/parakeet:latest
+docker run -d -p 5092:5092 ghcr.io/achetronic/parakeet:latest
 ```
 
 Palaver defaults to `http://localhost:5092` — works out of the box.

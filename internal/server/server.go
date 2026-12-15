@@ -47,22 +47,10 @@ func (s *Server) IsInstalled() bool {
 	if !isServerInstalled(s.BinaryPath, s.ModelsDir) {
 		return false
 	}
-	if needsOnnxRuntime() && !s.onnxRuntimeAvailable() {
+	if needsOnnxRuntime() && !onnxRuntimeInstalled(s.OnnxDir) {
 		return false
 	}
 	return true
-}
-
-// onnxRuntimeAvailable checks if ONNX Runtime is available either system-wide
-// or in our bundled OnnxDir.
-func (s *Server) onnxRuntimeAvailable() bool {
-	// Check bundled copy first
-	matches, _ := filepath.Glob(filepath.Join(s.OnnxDir, "libonnxruntime"+libExtension()+"*"))
-	if len(matches) > 0 {
-		return true
-	}
-	// Check if it's available system-wide
-	return systemOnnxRuntimeAvailable()
 }
 
 // Setup downloads server dependencies if they are missing.
