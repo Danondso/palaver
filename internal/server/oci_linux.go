@@ -95,9 +95,11 @@ func (c *ociClient) extractFiles(repo, tag, prefix string, want []string, destDi
 	if err := os.MkdirAll(destDir, 0o755); err != nil { //nolint:gosec // standard data directory permissions
 		return fmt.Errorf("create %s: %w", destDir, err)
 	}
-	wanted := make(map[string]bool, len(want))
+	// Maps each wanted name to itself, so extraction writes paths built from
+	// these caller-supplied names, never from the archive's entry names.
+	wanted := make(map[string]string, len(want))
 	for _, name := range want {
-		wanted[name] = true
+		wanted[name] = name
 	}
 	found := map[string]bool{}
 	for _, layer := range m.Layers {
@@ -175,7 +177,7 @@ func (c *ociClient) manifest(repo, ref, token string) (*ociManifest, error) {
 
 // extractLayer streams one gzipped tar layer, extracting wanted entries under
 // prefix into destDir, and returns the names it extracted.
-func (c *ociClient) extractLayer(repo string, layer ociDescriptor, token, prefix string, wanted map[string]bool, destDir string, progress ProgressFunc, stage string) (names []string, err error) {
+func (c *ociClient) extractLayer(repo string, layer ociDescriptor, token, prefix string, wanted map[string]string, destDir string, progress ProgressFunc, stage string) (names []string, err error) {
 	wantDigest, ok := strings.CutPrefix(layer.Digest, "sha256:")
 	if !ok {
 		return nil, fmt.Errorf("layer %s: unsupported digest", layer.Digest)
@@ -210,11 +212,15 @@ func (c *ociClient) extractLayer(repo string, layer ociDescriptor, token, prefix
 		if err != nil {
 			return nil, fmt.Errorf("layer %s: %w", layer.Digest, err)
 		}
-		name, ok := strings.CutPrefix(path.Clean(hdr.Name), prefix+"/")
-		if !ok || !wanted[name] || hdr.Typeflag != tar.TypeReg {
+		entry, ok := strings.CutPrefix(path.Clean(hdr.Name), prefix+"/")
+		if !ok || hdr.Typeflag != tar.TypeReg || strings.Contains(entry, "..") {
 			continue
 		}
-		// name is one of the fixed wanted file names, so it cannot escape destDir.
+		name, ok := wanted[entry]
+		if !ok {
+			continue
+		}
+		// name comes from wanted, not from the archive, so it cannot escape destDir.
 		tmp := filepath.Join(destDir, name+".tmp")
 		tmps = append(tmps, tmp)
 		if err := writeLimited(tmp, tr, maxOCIExtractedBytes); err != nil {
