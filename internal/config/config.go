@@ -55,6 +55,9 @@ type PostProcessingConfig struct {
 	Model      string `toml:"model"`
 	BaseURL    string `toml:"base_url"`
 	TimeoutSec int    `toml:"timeout_sec"`
+	// ReasoningEffort is sent as reasoning_effort; "none" turns off thinking
+	// in reasoning models. Empty omits the field, for servers that reject it.
+	ReasoningEffort string `toml:"reasoning_effort"`
 }
 
 // CustomTone defines a user-provided tone preset for post-processing.
@@ -124,11 +127,12 @@ func Default() *Config {
 			Port:      5092,
 		},
 		PostProcessing: PostProcessingConfig{
-			Enabled:    false,
-			Tone:       "off",
-			Model:      "llama3.2",
-			BaseURL:    "http://localhost:11434/v1",
-			TimeoutSec: 10,
+			Enabled:         false,
+			Tone:            "off",
+			Model:           "qwen3.5:4b",
+			BaseURL:         "http://localhost:11434/v1",
+			TimeoutSec:      10,
+			ReasoningEffort: "none",
 		},
 	}
 }
