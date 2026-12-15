@@ -62,7 +62,7 @@ Use `palaver setup` to download the managed server and model files (Parakeet + O
 | `postprocess` | LLM-based text rewriting via OpenAI-compatible chat completions API (Ollama default); built-in tone presets (formal, direct, token-efficient) with custom tone support via config |
 | `clipboard` | Paste text into active application. Linux: auto-detects X11 vs Wayland; only "type" mode works (xdotool on X11, ydotool on Wayland); "clipboard" mode is broken on Linux. macOS: "clipboard" mode (default) uses pbcopy+Cmd+V via osascript, "type" mode uses osascript keystroke |
 | `chime` | Embedded start/stop WAV chimes played via beep library; customizable paths in config |
-| `server` | Managed transcription server lifecycle. Linux: Parakeet (download binary, ONNX Runtime, model files). macOS: whisper-cpp/whisper-server (via Homebrew, downloads ggml model). Both: start/stop/restart, auto-start on launch |
+| `server` | Managed transcription server lifecycle. Linux: Parakeet pinned to `parakeetVersion` (binary from GitHub releases, ONNX Runtime pinned to `onnxRuntimeVersion`, v3 models pulled from the GHCR image `asrModelRepo:asrModelTag` by a minimal OCI client in `oci_linux.go`); `.version` marker files make a pin bump re-download, and `removeSuperseded` deletes files older versions used. macOS: whisper-cpp/whisper-server (via Homebrew, downloads `ggml-large-v3-turbo-q5_0`). Both: start/stop/restart, auto-start on launch |
 
 **Data flow:** Hotkey press → record audio → resample → encode WAV → transcribe → [post-process via LLM →] paste text
 
@@ -78,5 +78,5 @@ Use `palaver setup` to download the managed server and model files (Parakeet + O
 - Default hotkey: `KEY_RIGHTCTRL` (Linux), `Cmd+Option` (macOS)
 - Default paste mode: `type` (Linux), `clipboard` (macOS); Linux typing uses `paste.key_delay_ms` (default 2) between and holding keys
 - Theme system: 4 built-in themes selectable via config or `t` key at runtime
-- Post-processing: optional LLM rewriting of transcribed text; `p` key cycles tones, `m` key cycles models; defaults to Ollama at `http://localhost:11434/v1` with `llama3.2` model, disabled by default
+- Post-processing: optional LLM rewriting of transcribed text; `p` key cycles tones, `m` key cycles models; defaults to Ollama at `http://localhost:11434/v1` with `qwen3.5:4b` and `reasoning_effort = "none"` (thinking off, ~0.2 s vs 10+ s), disabled by default
 - Managed server: auto-start on launch; `r` key to restart; `palaver setup` to install

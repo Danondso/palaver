@@ -84,13 +84,45 @@ func TestLLMRewrite(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	pp := NewLLM(srv.URL, "llama3.2", "be polite", 10, log.New(io.Discard, "", 0))
+	pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "llama3.2", Prompt: "be polite", TimeoutSec: 10}, log.New(io.Discard, "", 0))
 	result, err := pp.Rewrite(context.Background(), "help me")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if result != "Could you please help me?" {
 		t.Errorf("expected rewritten text, got %q", result)
+	}
+}
+
+// TestLLMRewriteReasoningEffort checks reasoning_effort is sent when set (so
+// reasoning models skip seconds of thinking) and left out of the JSON when
+// empty (some OpenAI-compatible servers reject the field).
+func TestLLMRewriteReasoningEffort(t *testing.T) {
+	for _, effort := range []string{"none", ""} {
+		t.Run("effort="+effort, func(t *testing.T) {
+			var body map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Errorf("decode request: %v", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+			}))
+			defer srv.Close()
+
+			pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "qwen3.5:4b", Prompt: "be polite", ReasoningEffort: effort, TimeoutSec: 10}, log.New(io.Discard, "", 0))
+			if _, err := pp.Rewrite(context.Background(), "help me"); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			got, present := body["reasoning_effort"]
+			if effort == "" {
+				if present {
+					t.Errorf("reasoning_effort sent as %v, want it omitted", got)
+				}
+			} else if got != effort {
+				t.Errorf("reasoning_effort = %v, want %q", got, effort)
+			}
+		})
 	}
 }
 
@@ -101,7 +133,7 @@ func TestLLMRewriteServerError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	pp := NewLLM(srv.URL, "llama3.2", "be polite", 10, log.New(io.Discard, "", 0))
+	pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "llama3.2", Prompt: "be polite", TimeoutSec: 10}, log.New(io.Discard, "", 0))
 	_, err := pp.Rewrite(context.Background(), "help me")
 	if err == nil {
 		t.Fatal("expected error for 500 response")
@@ -115,7 +147,7 @@ func TestLLMRewriteEmptyChoices(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	pp := NewLLM(srv.URL, "llama3.2", "be polite", 10, log.New(io.Discard, "", 0))
+	pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "llama3.2", Prompt: "be polite", TimeoutSec: 10}, log.New(io.Discard, "", 0))
 	_, err := pp.Rewrite(context.Background(), "help me")
 	if err == nil {
 		t.Fatal("expected error for empty choices")
@@ -129,7 +161,7 @@ func TestLLMRewriteTimeout(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	pp := NewLLM(srv.URL, "llama3.2", "be polite", 1, log.New(io.Discard, "", 0))
+	pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "llama3.2", Prompt: "be polite", TimeoutSec: 1}, log.New(io.Discard, "", 0))
 	_, err := pp.Rewrite(context.Background(), "help me")
 	if err == nil {
 		t.Fatal("expected timeout error")
@@ -143,7 +175,7 @@ func TestLLMRewriteMalformedJSON(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	pp := NewLLM(srv.URL, "llama3.2", "be polite", 10, log.New(io.Discard, "", 0))
+	pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "llama3.2", Prompt: "be polite", TimeoutSec: 10}, log.New(io.Discard, "", 0))
 	_, err := pp.Rewrite(context.Background(), "help me")
 	if err == nil {
 		t.Fatal("expected error for malformed JSON")
@@ -165,7 +197,7 @@ func TestLLMListModels(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	pp := NewLLM(srv.URL, "llama3.2", "be polite", 10, log.New(io.Discard, "", 0))
+	pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "llama3.2", Prompt: "be polite", TimeoutSec: 10}, log.New(io.Discard, "", 0))
 	models, err := pp.ListModels(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -187,7 +219,7 @@ func TestLLMListModelsError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	pp := NewLLM(srv.URL, "llama3.2", "be polite", 10, log.New(io.Discard, "", 0))
+	pp := NewLLM(LLMConfig{BaseURL: srv.URL, Model: "llama3.2", Prompt: "be polite", TimeoutSec: 10}, log.New(io.Discard, "", 0))
 	_, err := pp.ListModels(context.Background())
 	if err == nil {
 		t.Fatal("expected error for unavailable service")

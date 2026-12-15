@@ -14,7 +14,17 @@ import (
 	"strings"
 )
 
-const onnxRuntimeVersion = "1.24.2"
+// onnxRuntimeVersion is the ONNX Runtime palaver bundles. parakeet v0.5.0 and
+// later need 1.25 or newer.
+const onnxRuntimeVersion = "1.25.1"
+
+// onnxRuntimeInstalled reports whether onnxDir holds the pinned ONNX Runtime
+// version. Any other version, or a system-wide copy, does not count: the
+// server is started with ONNXRUNTIME_LIB pointing into onnxDir.
+func onnxRuntimeInstalled(onnxDir string) bool {
+	_, err := os.Stat(filepath.Join(onnxDir, "libonnxruntime.so."+onnxRuntimeVersion))
+	return err == nil
+}
 
 // onnxRuntimeURL returns the GitHub release URL for the ONNX Runtime C library.
 func onnxRuntimeURL() string {
