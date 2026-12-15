@@ -93,8 +93,6 @@ type configSavedMsg struct{ err error }
 
 type audioLevelTickMsg struct{}
 
-type transcriptChunkTickMsg struct{}
-
 // ForceStatusCheckMsg requests an immediate mic + backend status refresh,
 // outside the periodic recheck schedule (for example right after a recording
 // failed to start because the microphone went away).
@@ -170,6 +168,7 @@ type Model struct {
 	transcriptQueue     [][]byte
 	transcriptBusy      bool
 	transcriptStopping  bool
+	transcriptChunker   pauseChunker
 	quitAfterTranscript bool
 }
 
@@ -292,28 +291,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case audioLevelTickMsg:
 		if (m.State == StateRecording || m.State == StateTranscript) && m.Recorder != nil {
 			m.AudioLevel = m.Recorder.AudioLevel()
-			return m, audioLevelTickCmd()
+			cmds := []tea.Cmd{audioLevelTickCmd()}
+			if m.State == StateTranscript && !m.transcriptStopping && m.transcriptChunker.observe(time.Now(), m.AudioLevel) {
+				var cmd tea.Cmd
+				m, cmd = m.flushTranscriptChunk()
+				cmds = append(cmds, cmd)
+			}
+			return m, tea.Batch(cmds...)
 		}
 		m.AudioLevel = 0
 		return m, nil
-
-	case transcriptChunkTickMsg:
-		if m.State != StateTranscript || m.transcriptStopping {
-			return m, nil
-		}
-		cmds := []tea.Cmd{transcriptChunkTickCmd()}
-		if cr, ok := m.Recorder.(ContinuousRecorder); ok {
-			wav, err := cr.TakeWAV()
-			if err == nil && len(wav) > 0 {
-				if m.transcriptBusy {
-					m.transcriptQueue = append(m.transcriptQueue, wav)
-				} else {
-					m.transcriptBusy = true
-					cmds = append(cmds, m.transcribeCmd(wav))
-				}
-			}
-		}
-		return m, tea.Batch(cmds...)
 
 	case RecordingStoppedMsg:
 		if m.State == StateTranscript || m.transcriptStopping {
@@ -518,13 +505,33 @@ func (m Model) startTranscript() (Model, tea.Cmd) {
 	m.transcriptQueue = nil
 	m.transcriptBusy = false
 	m.transcriptStopping = false
+	m.transcriptChunker.reset(time.Now())
 	m.quitAfterTranscript = false
 	m.State = StateTranscript
 	m.LastError = ""
 	if m.Chime != nil {
 		m.Chime.PlayStart()
 	}
-	return m, tea.Batch(audioLevelTickCmd(), transcriptChunkTickCmd())
+	return m, audioLevelTickCmd()
+}
+
+// flushTranscriptChunk takes the audio captured since the last chunk and
+// transcribes it, or queues it while a transcription is in flight.
+func (m Model) flushTranscriptChunk() (Model, tea.Cmd) {
+	cr, ok := m.Recorder.(ContinuousRecorder)
+	if !ok {
+		return m, nil
+	}
+	wav, err := cr.TakeWAV()
+	if err != nil || len(wav) == 0 {
+		return m, nil
+	}
+	if m.transcriptBusy {
+		m.transcriptQueue = append(m.transcriptQueue, wav)
+		return m, nil
+	}
+	m.transcriptBusy = true
+	return m, m.transcribeCmd(wav)
 }
 
 func (m Model) stopTranscript(quit bool) (Model, tea.Cmd) {
@@ -671,14 +678,6 @@ const audioLevelTickInterval = 100 * time.Millisecond
 func audioLevelTickCmd() tea.Cmd {
 	return tea.Tick(audioLevelTickInterval, func(time.Time) tea.Msg {
 		return audioLevelTickMsg{}
-	})
-}
-
-const transcriptChunkInterval = 8 * time.Second
-
-func transcriptChunkTickCmd() tea.Cmd {
-	return tea.Tick(transcriptChunkInterval, func(time.Time) tea.Msg {
-		return transcriptChunkTickMsg{}
 	})
 }
 
