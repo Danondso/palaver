@@ -236,9 +236,12 @@ Config is loaded from `~/.config/palaver/config.toml`. If the file doesn't exist
 [post_processing]
 # enabled = false                          # enable LLM tone rewriting of transcriptions
 # tone = "off"                             # off, formal, direct, token-efficient
-# model = "llama3.2"                       # LLM model name (from Ollama or compatible API)
+# model = "qwen3.5:4b"                     # LLM model name (from Ollama or compatible API)
 # base_url = "http://localhost:11434/v1"   # OpenAI-compatible chat completions endpoint
 # timeout_sec = 10                         # post-processing request timeout
+# reasoning_effort = "none"                # sent as reasoning_effort; "none" turns off thinking in
+#                                          # reasoning models (seconds faster); "" omits the field
+#                                          # for servers that reject it
 ```
 
 ### Custom Themes
@@ -270,11 +273,13 @@ Built-in tones: `formal`, `direct`, `token-efficient`. Press `p` at runtime to c
 
 If the LLM is unavailable or returns an error, Palaver gracefully falls back to pasting the original transcription.
 
+With Ollama, pull the default model first: `ollama pull qwen3.5:4b`. Palaver sends `reasoning_effort = "none"` so reasoning models like qwen3.5 answer in a fraction of a second instead of thinking for 10+ seconds, which would hit `timeout_sec`.
+
 ```toml
 [post_processing]
 enabled = true
 tone = "formal"
-model = "llama3.2"
+model = "qwen3.5:4b"
 base_url = "http://localhost:11434/v1"
 timeout_sec = 10
 ```

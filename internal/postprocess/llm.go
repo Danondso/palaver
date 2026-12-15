@@ -14,29 +14,44 @@ import (
 
 // LLMPostProcessor rewrites text via an OpenAI-compatible chat completions API.
 type LLMPostProcessor struct {
-	baseURL    string
-	model      string
-	prompt     string
-	timeoutSec int
-	client     *http.Client
-	logger     *log.Logger
+	baseURL         string
+	model           string
+	prompt          string
+	reasoningEffort string
+	timeoutSec      int
+	client          *http.Client
+	logger          *log.Logger
+}
+
+// LLMConfig configures an LLMPostProcessor.
+type LLMConfig struct {
+	BaseURL string
+	Model   string
+	Prompt  string // system prompt, from the tone
+	// ReasoningEffort is sent as reasoning_effort when non-empty. "none" turns
+	// off thinking in reasoning models such as qwen3.5, which otherwise spend
+	// seconds reasoning before a one-line rewrite.
+	ReasoningEffort string
+	TimeoutSec      int
 }
 
 // NewLLM creates an LLM-based post-processor.
-func NewLLM(baseURL, model, prompt string, timeoutSec int, logger *log.Logger) *LLMPostProcessor {
+func NewLLM(cfg LLMConfig, logger *log.Logger) *LLMPostProcessor {
 	return &LLMPostProcessor{
-		baseURL:    strings.TrimRight(baseURL, "/"),
-		model:      model,
-		prompt:     prompt,
-		timeoutSec: timeoutSec,
-		client:     &http.Client{},
-		logger:     logger,
+		baseURL:         strings.TrimRight(cfg.BaseURL, "/"),
+		model:           cfg.Model,
+		prompt:          cfg.Prompt,
+		reasoningEffort: cfg.ReasoningEffort,
+		timeoutSec:      cfg.TimeoutSec,
+		client:          &http.Client{},
+		logger:          logger,
 	}
 }
 
 type chatRequest struct {
-	Model    string        `json:"model"`
-	Messages []chatMessage `json:"messages"`
+	Model           string        `json:"model"`
+	Messages        []chatMessage `json:"messages"`
+	ReasoningEffort string        `json:"reasoning_effort,omitempty"`
 }
 
 type chatMessage struct {
@@ -63,6 +78,7 @@ func (l *LLMPostProcessor) Rewrite(ctx context.Context, text string) (string, er
 			{Role: "system", Content: l.prompt},
 			{Role: "user", Content: text},
 		},
+		ReasoningEffort: l.reasoningEffort,
 	}
 
 	bodyBytes, err := json.Marshal(reqBody)

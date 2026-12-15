@@ -122,5 +122,11 @@ func New(cfg *config.PostProcessingConfig, customTones []config.CustomTone, logg
 	if tone.Prompt == "" {
 		return &NoopPostProcessor{}
 	}
-	return NewLLM(cfg.BaseURL, cfg.Model, tone.Prompt, cfg.TimeoutSec, logger)
+	return NewLLM(LLMConfig{
+		BaseURL:         cfg.BaseURL,
+		Model:           cfg.Model,
+		Prompt:          tone.Prompt,
+		ReasoningEffort: cfg.ReasoningEffort,
+		TimeoutSec:      cfg.TimeoutSec,
+	}, logger)
 }

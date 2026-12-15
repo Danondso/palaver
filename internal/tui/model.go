@@ -753,13 +753,13 @@ func (m Model) ServerStartCmd() tea.Cmd {
 // rebuildPostProcessor creates a new LLMPostProcessor from the current config.
 func (m *Model) rebuildPostProcessor() {
 	tone := postprocess.ResolveTone(m.toneName)
-	m.PostProcessor = postprocess.NewLLM(
-		m.Config.PostProcessing.BaseURL,
-		m.ppModelName,
-		tone.Prompt,
-		m.Config.PostProcessing.TimeoutSec,
-		m.Logger,
-	)
+	m.PostProcessor = postprocess.NewLLM(postprocess.LLMConfig{
+		BaseURL:         m.Config.PostProcessing.BaseURL,
+		Model:           m.ppModelName,
+		Prompt:          tone.Prompt,
+		ReasoningEffort: m.Config.PostProcessing.ReasoningEffort,
+		TimeoutSec:      m.Config.PostProcessing.TimeoutSec,
+	}, m.Logger)
 }
 
 func (m Model) postProcessCmd(text string, needsSpace bool) tea.Cmd {

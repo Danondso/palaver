@@ -50,8 +50,11 @@ func TestDefaultPostProcessingValues(t *testing.T) {
 	if cfg.PostProcessing.Tone != "off" {
 		t.Errorf("expected tone off, got %s", cfg.PostProcessing.Tone)
 	}
-	if cfg.PostProcessing.Model != "llama3.2" {
-		t.Errorf("expected model llama3.2, got %s", cfg.PostProcessing.Model)
+	if cfg.PostProcessing.Model != "qwen3.5:4b" {
+		t.Errorf("expected model qwen3.5:4b, got %s", cfg.PostProcessing.Model)
+	}
+	if cfg.PostProcessing.ReasoningEffort != "none" {
+		t.Errorf("expected reasoning effort none, got %q", cfg.PostProcessing.ReasoningEffort)
 	}
 	if cfg.PostProcessing.BaseURL != "http://localhost:11434/v1" {
 		t.Errorf("expected base URL http://localhost:11434/v1, got %s", cfg.PostProcessing.BaseURL)
@@ -99,6 +102,27 @@ timeout_sec = 20
 	}
 	if cfg.PostProcessing.TimeoutSec != 20 {
 		t.Errorf("expected timeout 20, got %d", cfg.PostProcessing.TimeoutSec)
+	}
+}
+
+// TestLoadReasoningEffortCanBeCleared checks an explicit empty value
+// overrides the "none" default, for servers that reject reasoning_effort.
+func TestLoadReasoningEffortCanBeCleared(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	content := `
+[post_processing]
+reasoning_effort = ""
+`
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.PostProcessing.ReasoningEffort != "" {
+		t.Errorf("expected empty reasoning effort, got %q", cfg.PostProcessing.ReasoningEffort)
 	}
 }
 
